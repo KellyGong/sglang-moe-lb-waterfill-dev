@@ -91,6 +91,14 @@ def validate_mega_moe_token_budget_for_model(server_args: ServerArgs) -> None:
         return
     model_config = model_config_of(server_args)
     model_arch = model_config.hf_config.architectures[0]
+    if cfg.moe_load_balancer_algorithm is not None and model_arch not in (
+        "DeepseekV3ForCausalLM",
+        "DeepseekV4ForCausalLM",
+    ):
+        # The supported DeepSeek blocks enter EvenMoE routing on empty EP ranks.
+        raise ValueError(
+            "Fixed-placement EvenMoE with SM90 MegaMoE requires DeepSeek-V3 or DeepSeek-V4."
+        )
     if mega_moe_needs_token_budget(
         model_arch, model_config.hf_quant_config, cfg.quantization
     ):

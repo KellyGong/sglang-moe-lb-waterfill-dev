@@ -23,6 +23,26 @@ register_cpu_ci(est_time=1, suite="base-a-test-cpu")
 
 
 class TestEvenMoERuntimeContext(unittest.TestCase):
+    def test_fixed_megamoe_requires_a_model_with_empty_rank_routing(self):
+        from sglang.srt.arg_groups import mega_moe_hook
+
+        args = SimpleNamespace(
+            moe_a2a_backend="megamoe",
+            moe_load_balancer_algorithm="lplb",
+            encoder_only=False,
+            model_path="dummy",
+        )
+        model = SimpleNamespace(
+            hf_config=SimpleNamespace(architectures=["Qwen3MoeForCausalLM"])
+        )
+        with (
+            patch.object(mega_moe_hook, "resolving_view", return_value=args),
+            patch.object(mega_moe_hook, "validate_flydsl_decode_capacity"),
+            patch.object(mega_moe_hook, "model_config_of", return_value=model),
+            self.assertRaisesRegex(ValueError, "DeepSeek-V3 or DeepSeek-V4"),
+        ):
+            mega_moe_hook.validate_mega_moe_token_budget_for_model(args)
+
     def test_megamoe_routes_decode_and_idle_ranks_as_mixed_during_prefill(self):
         with get_context().override_server_args(moe_a2a_backend="megamoe"):
             for mode in ("DECODE", "IDLE"):
