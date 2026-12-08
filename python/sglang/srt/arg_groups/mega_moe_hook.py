@@ -36,6 +36,13 @@ def check_mega_moe_compat(server_args: ServerArgs) -> None:
             "--enable-single-batch-overlap."
         )
     platform = get_platform()
+    if cfg.moe_load_balancer_algorithm is not None:
+        if not platform.is_sm90:
+            raise ValueError("EvenMoE with MegaMoE currently requires SM90 FP8.")
+        if cfg.enable_eplb or cfg.elastic_ep_backend is not None:
+            raise ValueError(
+                "EvenMoE with SM90 MegaMoE requires a fixed expert placement."
+            )
     if not (
         (platform.is_cuda and (platform.is_sm90 or platform.is_sm100))
         or platform.is_hip
